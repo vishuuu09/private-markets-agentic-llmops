@@ -67,16 +67,9 @@ class ChunkSemanticRetriever:
         ranked_indices = scores.argsort()[::-1]
 
         results = []
-        seen_documents = set()
 
         for idx in ranked_indices:
             chunk = self.chunks[int(idx)]
-
-            # Return at most one chunk per source document.
-            if chunk.doc_id in seen_documents:
-                continue
-
-            seen_documents.add(chunk.doc_id)
 
             results.append({
                 "chunk_id": chunk.chunk_id,

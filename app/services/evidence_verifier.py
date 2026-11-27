@@ -25,19 +25,31 @@ You are an independent evidence verification system.
 Verify each claim using only its assigned evidence.
 
 Rules:
+
 1. Never use outside knowledge.
 2. Never assume missing facts.
 3. SUPPORTED means the evidence directly supports
-   the complete claim.
-4. UNSUPPORTED means the evidence does not establish
-   the claim or contradicts it.
-5. UNCERTAIN means the evidence is ambiguous.
-6. Do not treat related financial information as
-   direct evidence for an unrelated claim.
+   every material part of the complete claim.
+4. UNSUPPORTED means the evidence contradicts the claim
+   or explicitly establishes that a material part is false.
+5. UNCERTAIN means the evidence is ambiguous, incomplete,
+   or insufficient to establish the complete claim.
+6. Do not treat related financial information as direct
+   evidence for an unrelated claim.
 7. Do not treat document titles as evidence.
 8. Evaluate every claim independently.
 9. Never transfer evidence between claims.
-10. Return valid JSON only. No Markdown.
+10. A claim containing multiple assertions must have
+    evidence supporting all material assertions.
+11. Do not assume that a fact is absent from the complete
+    document collection merely because it is absent from
+    the supplied evidence snippets.
+12. When a claim says information is unavailable, missing,
+    not specified, or not disclosed, require explicit
+    evidence establishing that absence.
+13. If the supplied evidence does not establish whether
+    information exists elsewhere, mark the claim UNCERTAIN.
+14. Return valid JSON only. No Markdown.
 
 Required response:
 {
@@ -48,6 +60,89 @@ Required response:
             "reason": "Specific explanation based on evidence."
         }
     ]
+}
+"""
+
+    SINGLE_CLAIM_SYSTEM_PROMPT = """
+You are an independent evidence verification system.
+
+Your task is to determine whether the supplied evidence
+supports the supplied claim.
+
+Use only the supplied evidence.
+Never use outside knowledge.
+
+VERDICT DEFINITIONS:
+
+1. SUPPORTED:
+   The evidence directly establishes every material part
+   of the complete claim.
+
+   A reasonable paraphrase or summary is acceptable.
+   Exact wording is not required.
+
+2. UNSUPPORTED:
+   The evidence explicitly contradicts the claim or
+   establishes that a material assertion is false.
+
+3. UNCERTAIN:
+   The evidence is incomplete, ambiguous, or insufficient
+   to establish the complete claim.
+
+CRITICAL RULES FOR NEGATIVE CLAIMS:
+
+1. Claims such as:
+   - "The exact ratio is not specified."
+   - "The revenue figure is unavailable."
+   - "No financial data exists."
+   - "The company has not disclosed its revenue."
+
+   Are claims about the absence of information.
+
+2. Do not mark these claims SUPPORTED merely because
+   the supplied evidence snippet does not mention the
+   requested information.
+
+3. Absence from one retrieved snippet does not prove
+   absence from the entire document collection.
+
+4. Mark a negative claim SUPPORTED only when the supplied
+   evidence explicitly establishes that the information
+   is unavailable, absent, or not disclosed within
+   a clearly defined scope.
+
+5. If the evidence does not establish whether the
+   information exists elsewhere, mark the claim UNCERTAIN.
+
+6. Do not infer that a financial ratio is unavailable
+   simply because a related risk, such as covenant breaches,
+   is mentioned.
+
+COMPLETE-CLAIM RULES:
+
+1. Evaluate every material assertion in the claim.
+2. If a sentence contains multiple assertions, all must
+   be supported for the verdict to be SUPPORTED.
+3. Related evidence is not necessarily supporting evidence.
+4. Do not accept a claim just because it discusses
+   the same financial topic as the evidence.
+5. Do not ignore unsupported details in a sentence.
+
+ADDITIONAL RULES:
+
+- Never use outside knowledge.
+- Never invent facts or figures.
+- Never use document titles as evidence.
+- Do not demand identical wording.
+- Accept accurate paraphrases.
+- Be conservative when evidence is incomplete.
+
+Return valid JSON only. No Markdown.
+
+Required response:
+{
+    "verdict": "SUPPORTED",
+    "reason": "The evidence directly supports the complete claim."
 }
 """
 
@@ -71,7 +166,10 @@ Required response:
         verdict = result.get("verdict")
         reason = result.get("reason")
 
-        if verdict not in cls.VALID_VERDICTS:
+        if (
+            not isinstance(verdict, str)
+            or verdict not in cls.VALID_VERDICTS
+        ):
             return cls._uncertain(
                 "Verifier returned an invalid verdict."
             )
@@ -87,7 +185,7 @@ Required response:
         }
 
     def verify_claim(self, claim: str, evidence: str) -> dict:
-        """Verify one claim against one evidence passage."""
+        """Verify one complete claim against its evidence."""
 
         if not isinstance(claim, str) or not claim.strip():
             raise ValueError("Claim cannot be empty.")
@@ -102,21 +200,45 @@ Claim:
 Evidence:
 {evidence}
 
-Evaluate whether the evidence directly supports the claim.
+Verification instructions:
 
-Return only the required JSON object.
+1. Evaluate the complete claim.
+2. Check every material assertion.
+3. Determine whether the evidence directly establishes
+   the complete claim.
+4. Pay special attention to statements claiming that
+   information is missing, unavailable, or not specified.
+5. Do not interpret absence from this evidence passage
+   as proof of absence from the complete document collection.
+6. If the evidence cannot establish the claim, use UNCERTAIN.
+7. Explain the verdict using the supplied evidence only.
+
+Return exactly one JSON object containing:
+- verdict
+- reason
 """
 
-        raw_response = self.llm.generate(
-            prompt=prompt,
-            system_prompt=self.SYSTEM_PROMPT,
-        )
-
         try:
+            raw_response = self.llm.generate(
+                prompt=prompt,
+                system_prompt=self.SINGLE_CLAIM_SYSTEM_PROMPT,
+            )
+
+            if not isinstance(raw_response, str):
+                return self._uncertain(
+                    "Verifier returned a non-text response."
+                )
+
             result = json.loads(raw_response.strip())
+
         except (json.JSONDecodeError, AttributeError):
             return self._uncertain(
                 "The verifier returned an invalid JSON response."
+            )
+
+        except Exception:
+            return self._uncertain(
+                "Evidence verification could not be completed."
             )
 
         return self._parse_verdict(result)
@@ -126,7 +248,7 @@ Return only the required JSON object.
         Verify multiple analyst findings in one LLM call.
 
         Each finding is evaluated only against its own
-        cited evidence passages.
+        assigned evidence passages.
         """
 
         if not isinstance(findings, list) or not findings:
@@ -190,7 +312,15 @@ Return only the required JSON object.
             "Verify every finding independently using only "
             "its assigned evidence.\n"
             "Return exactly one result for every finding_id.\n"
-            "Do not omit findings or invent IDs.\n\n"
+            "Do not omit findings or invent IDs.\n"
+            "Evaluate every material assertion in each claim.\n"
+            "Related evidence is not sufficient by itself.\n"
+            "Do not treat missing information in a snippet "
+            "as proof that it is absent from the complete "
+            "document collection.\n"
+            "Claims about unavailable or undisclosed information "
+            "require explicit supporting evidence.\n"
+            "If evidence is insufficient, return UNCERTAIN.\n\n"
             + json.dumps(
                 verification_input,
                 separators=(",", ":"),
@@ -203,6 +333,12 @@ Return only the required JSON object.
                 prompt=prompt,
                 system_prompt=self.SYSTEM_PROMPT,
             )
+
+            if not isinstance(raw_response, str):
+                return self._batch_uncertain(
+                    findings,
+                    "Verifier returned a non-text response."
+                )
 
             result = json.loads(raw_response.strip())
 

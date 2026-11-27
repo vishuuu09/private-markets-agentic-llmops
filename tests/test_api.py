@@ -99,6 +99,24 @@ class FakeResearchWorkflow:
                 ],
                 "evidence_gaps": [],
             },
+            "verification": {
+                "status": "VERIFIED",
+                "claim_count": 1,
+                "supported_count": 1,
+                "unsupported_count": 0,
+                "uncertain_count": 0,
+                "claims": [
+                    {
+                        "finding_id": 1,
+                        "claim": "Sample evidence was retrieved.",
+                        "verdict": "SUPPORTED",
+                        "reason": (
+                            "The assigned evidence supports the claim."
+                        ),
+                    }
+                ],
+            },
+            "requires_human_review": False,
             "errors": [],
         }
 
@@ -304,6 +322,22 @@ def test_agentic_research_endpoint_returns_complete_analysis():
 
         assert data["errors"] == []
 
+        # Verify agentic research verification response
+        verification = data["verification"]
+
+        assert verification["status"] == "VERIFIED"
+        assert verification["claim_count"] == 1
+        assert verification["supported_count"] == 1
+        assert verification["unsupported_count"] == 0
+        assert verification["uncertain_count"] == 0
+
+        assert (
+            verification["claims"][0]["verdict"]
+            == "SUPPORTED"
+        )
+
+        assert data["requires_human_review"] is False
+
     finally:
         app.dependency_overrides.clear()
 
@@ -352,6 +386,10 @@ def test_agentic_research_endpoint_handles_workflow_failure():
         assert data["research_plan"] == []
         assert data["research_findings"] == []
         assert data["research_analysis"] is None
+
+        # Verify response defaults when workflow omits these fields
+        assert data["verification"] is None
+        assert data["requires_human_review"] is False
 
     finally:
         app.dependency_overrides.clear()

@@ -91,6 +91,8 @@ class AgenticResearchResponse(BaseModel):
     research_plan: list[dict] = Field(default_factory=list)
     research_findings: list[dict] = Field(default_factory=list)
     research_analysis: dict | None = None
+    verification: dict | None = None
+    requires_human_review: bool = False
     errors: list[str] = Field(default_factory=list)
 
 
@@ -174,7 +176,7 @@ def conduct_agentic_research(
     workflow: ResearchWorkflow = Depends(get_research_workflow),
 ) -> AgenticResearchResponse:
     """
-    Execute the Planner -> Researcher -> Analyst workflow.
+    Execute the Planner -> Researcher -> Analyst -> Verifier workflow.
     """
 
     result = workflow.run(request.question)
@@ -185,5 +187,9 @@ def conduct_agentic_research(
         research_plan=result.get("research_plan", []),
         research_findings=result.get("research_findings", []),
         research_analysis=result.get("research_analysis"),
+        verification=result.get("verification"),
+        requires_human_review=result.get(
+            "requires_human_review", False
+        ),
         errors=result.get("errors", []),
     )

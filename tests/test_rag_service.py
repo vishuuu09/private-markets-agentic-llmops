@@ -33,7 +33,11 @@ class FakeLLM:
 
 
 class FakeVerifier:
-    def __init__(self, verdict="SUPPORTED", reason="Evidence supports the claim."):
+    def __init__(
+        self,
+        verdict="SUPPORTED",
+        reason="Evidence supports the claim.",
+    ):
         self.verdict = verdict
         self.reason = reason
         self.calls = []
@@ -156,8 +160,6 @@ def test_rag_marks_claim_without_citation_uncertain():
 
     assert result["verification"]["status"] == "UNCERTAIN"
     assert result["verification"]["uncertain_count"] == 1
-
-    # The verifier must not be called without cited evidence.
     assert verifier.calls == []
 
 
@@ -236,3 +238,86 @@ def test_rag_normalizes_abstention_response():
     assert result["answer"] == ABSTENTION_RESPONSE
     assert result["sources"] == []
     assert result["verification"]["status"] == "NOT_VERIFIED"
+
+
+
+class FakeQueryDecomposer:
+    def decompose(self, question):
+        return [
+            "portfolio valuation documentation",
+            "financial risks before investing",
+        ]
+
+
+class TrackingRetriever:
+    def __init__(self):
+        self.queries = []
+
+        self.shared_chunk = {
+            "doc_id": "fund_report",
+            "chunk_id": "chunk_1",
+            "title": "Fund Report",
+            "snippet": "The fund has documented valuation procedures.",
+            "score": 0.91,
+        }
+
+        self.risk_chunk = {
+            "doc_id": "risk_report",
+            "chunk_id": "chunk_2",
+            "title": "Risk Report",
+            "snippet": "The fund faces refinancing and liquidity risks.",
+            "score": 0.88,
+        }
+
+    def search(self, query, top_k):
+        self.queries.append(query)
+
+        if "valuation" in query:
+            return [self.shared_chunk]
+
+        if "financial risks" in query:
+            return [self.shared_chunk, self.risk_chunk]
+
+        return []
+
+
+def test_rag_retrieves_evidence_for_each_decomposed_query():
+    retriever = TrackingRetriever()
+
+    rag = RAGService(
+        retriever=retriever,
+        llm=FakeLLM(),
+        verifier=FakeVerifier(),
+        query_decomposer=FakeQueryDecomposer(),
+    )
+
+    rag.answer(
+        "What should teams document during valuation, "
+        "and what financial risks should they assess?"
+    )
+
+    assert retriever.queries == [
+        "portfolio valuation documentation",
+        "financial risks before investing",
+    ]
+
+
+def test_rag_deduplicates_chunks_from_multiple_queries():
+    retriever = TrackingRetriever()
+
+    rag = RAGService(
+        retriever=retriever,
+        llm=FakeLLM(),
+        verifier=FakeVerifier(),
+        query_decomposer=FakeQueryDecomposer(),
+    )
+
+    chunks = rag._retrieve_evidence(
+        question="Explain valuation and financial risks",
+        top_k=3,
+    )
+
+    chunk_ids = [chunk["chunk_id"] for chunk in chunks]
+
+    assert chunk_ids == ["chunk_1", "chunk_2"]
+    assert len(chunk_ids) == len(set(chunk_ids))
