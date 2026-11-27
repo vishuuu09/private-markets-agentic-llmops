@@ -1,159 +1,123 @@
 # Private Markets Agentic AI & LLMOps Platform
 
-An AI-powered research platform that transforms unstructured private-markets documents into structured, evidence-backed insights using Retrieval-Augmented Generation (RAG), multi-agent orchestration, and LLM-based verification.
+An agentic AI and Retrieval-Augmented Generation (RAG) platform designed to transform private-markets documents into structured, evidence-backed research insights. The system combines semantic retrieval, multi-agent orchestration, claim-level verification, and evaluation workflows to support more reliable financial research.
 
-**Project Status:** In Progress
+**GitHub:** https://github.com/vishuuu09/private-markets-agentic-llmops
+
+---
 
 ## Overview
 
-Private-markets research requires analyzing large volumes of documents, identifying relevant information, and validating findings against reliable evidence.
+Private-markets research involves analysing large volumes of investment documents, financial reports, risk assessments, valuation summaries, and portfolio updates.
 
-This project explores an agentic AI architecture that automates key stages of this workflow, from document ingestion and semantic retrieval to research synthesis and claim-level evidence verification.
+This project addresses that challenge through an AI-powered research platform that retrieves relevant evidence, decomposes complex questions, generates contextual answers, and verifies individual claims against retrieved sources.
 
-The platform uses locally hosted language models and a modular architecture to support experimentation, evaluation, and development.
+The platform uses a multi-agent architecture to coordinate research, analysis, and verification while maintaining source traceability.
 
 ## Key Features
 
-- **Document Processing:** Document loading, text extraction, and chunking.
-- **Hybrid Retrieval Approaches:** TF-IDF, semantic retrieval, and chunk-level semantic retrieval.
-- **RAG Pipeline:** Context-aware response generation using retrieved document evidence.
-- **Multi-Agent Orchestration:** Research workflow coordinated using LangGraph.
-- **Evidence Verification:** LLM-based claim verification with SUPPORTED, UNSUPPORTED, and UNCERTAIN verdicts.
-- **Retrieval Evaluation:** Benchmarking using a manually labelled dataset.
-- **REST API:** FastAPI endpoints for retrieval, RAG, and agentic research.
-- **Local LLM Inference:** Integration with Ollama for locally hosted language models.
+- **Document Intelligence:** Load, process, and chunk private-markets documents while preserving useful document context.
+- **Hybrid Retrieval:** Support TF-IDF and semantic retrieval approaches for finding relevant information.
+- **Semantic Chunk Retrieval:** Retrieve relevant document sections using chunk-level semantic similarity.
+- **Query Decomposition:** Break complex research questions into smaller, focused retrieval queries.
+- **Retrieval-Augmented Generation:** Generate answers grounded in retrieved document evidence.
+- **Agentic Research Workflow:** Coordinate Planner, Researcher, Analyst, and Verifier agents using LangGraph.
+- **Evidence Attribution:** Associate generated answers with source references for traceability.
+- **Claim-Level Verification:** Evaluate individual answer claims as SUPPORTED, UNSUPPORTED, or UNCERTAIN.
+- **Retrieval Evaluation:** Benchmark retrieval strategies using Precision@K, Recall@K, and Mean Reciprocal Rank (MRR).
+- **REST API:** Expose document search, RAG, agentic research, and health-check functionality through FastAPI.
+- **Containerization:** Support container-based execution using Docker.
 
 ## System Architecture
 
 ```text
-             Private Markets Documents
-                       |
-                       v
-                Document Loader
-                       |
-                       v
-                  Text Chunker
-                       |
-                       v
-                Retrieval Engine
-               /       |        \
-          TF-IDF   Semantic   Chunk Semantic
-               \       |        /
-                       |
-                       v
-                  RAG Service
-                       |
-                       v
-              LangGraph Workflow
-                       |
-          +------------+------------+
-          |            |            |
-        Planner     Researcher    Analyst
-                                    |
-                                    v
-                             Evidence Verifier
-                                    |
-                                    v
-                         Verification Results
-                                    |
-                       +------------+------------+
-                       |                         |
-                    Supported              Review Required
+                 User Research Question
+                          |
+                          v
+                 FastAPI Application
+                          |
+                          v
+                  Query Decomposition
+                          |
+                          v
+                  Retrieval Engine
+                  /              \
+                 v                v
+          TF-IDF Search      Semantic Search
+                 \                /
+                  v              v
+                 Relevant Evidence
+                          |
+                          v
+                 LangGraph Workflow
+                          |
+             +------------+------------+
+             |            |            |
+             v            v            v
+          Planner     Researcher    Analyst
+             |            |            |
+             +------------+------------+
+                          |
+                          v
+                   Evidence Verifier
+                          |
+                          v
+              Grounded Research Response
+                          |
+                          v
+                  Source References
 ```
 
-## Agentic Workflow
+## Agent Workflow
 
-The research workflow consists of four specialized stages:
+The platform uses a LangGraph-based workflow with four specialised agents:
 
 | Agent | Responsibility |
 |---|---|
-| Planner | Understands the research question and creates a structured research plan. |
+| Planner | Understands the research question and determines the research approach. |
 | Researcher | Retrieves relevant information from the document collection. |
-| Analyst | Synthesizes retrieved evidence into structured research findings. |
-| Verifier | Evaluates individual claims against their assigned evidence. |
-
-The workflow uses LangGraph to coordinate the agents and maintain shared research state.
-
-Unsupported or uncertain findings are flagged for human review rather than automatically treated as verified information.
-
-## Retrieval Approaches
-
-Three retrieval strategies are implemented and evaluated:
-
-### 1. TF-IDF Retrieval
-
-- Uses term-frequency and inverse-document-frequency representations.
-- Retrieves documents based on keyword relevance.
-
-### 2. Semantic Retrieval
-
-- Uses Sentence Transformers embeddings.
-- Identifies semantically similar documents beyond exact keyword matches.
-
-### 3. Chunk Semantic Retrieval
-
-- Splits documents into smaller text segments.
-- Retrieves relevant chunks using embedding similarity.
-- Provides more granular evidence for downstream research.
-
-## Retrieval Evaluation
-
-A manually labelled benchmark containing 15 research queries is used to evaluate retrieval performance.
-
-| Retrieval Method | Precision@3 | Recall@3 | MRR |
-|---|---:|---:|---:|
-| TF-IDF | 0.378 | 1.000 | 0.889 |
-| Semantic Retrieval | 0.378 | 1.000 | 0.889 |
-| Chunk Semantic Retrieval | 0.356 | 0.967 | 0.922 |
-
-### Evaluation Observations
-
-- Chunk Semantic Retrieval achieved the highest Mean Reciprocal Rank (MRR).
-- TF-IDF and Semantic Retrieval achieved full Recall@3 on this benchmark.
-- Chunk-level retrieval provides more granular evidence retrieval.
-- The evaluation dataset is relatively small, so results are preliminary and require validation on a larger dataset.
-
-## Evidence Verification
-
-The evidence verification module evaluates generated research claims against their associated evidence.
-
-Supported verdicts:
-
-| Verdict | Meaning |
-|---|---|
-| SUPPORTED | The assigned evidence supports the claim. |
-| UNSUPPORTED | The assigned evidence does not support the claim. |
-| UNCERTAIN | The available evidence is insufficient or verification is inconclusive. |
-
-The verification layer also handles invalid or incomplete responses conservatively.
-
-Verification results are LLM-generated assessments and should not be considered a guarantee of factual correctness.
+| Analyst | Synthesises retrieved evidence into a contextual response. |
+| Verifier | Evaluates answer claims against available evidence and identifies uncertainty. |
 
 ## Technology Stack
 
 | Category | Technologies |
 |---|---|
 | Programming Language | Python |
-| API Framework | FastAPI, Uvicorn |
-| Agent Orchestration | LangGraph, LangChain |
-| Retrieval | TF-IDF, Sentence Transformers |
-| LLM Runtime | Ollama |
-| Language Model | Llama 3.2 |
-| Data Validation | Pydantic |
+| Backend | FastAPI |
+| Agent Orchestration | LangGraph |
+| LLM Integration | Ollama, Llama 3.2 |
+| Retrieval | TF-IDF, Semantic Retrieval |
+| RAG | Retrieval-Augmented Generation |
+| Data Processing | Document Loading, Text Chunking |
+| Evaluation | Precision@K, Recall@K, MRR |
 | Testing | Pytest |
-| Containerization | Docker, Docker Compose |
+| Deployment | Docker, Docker Compose |
+| API Documentation | Swagger / OpenAPI |
+
+## Retrieval Evaluation
+
+The platform includes a benchmark dataset of 15 manually labelled research queries to compare retrieval strategies.
+
+| Retrieval Strategy | Precision@3 | Recall@3 | MRR |
+|---|---:|---:|---:|
+| TF-IDF | 0.378 | 1.000 | 0.889 |
+| Semantic Retrieval | 0.378 | 1.000 | 0.889 |
+| Chunk Semantic Retrieval | 0.356 | 0.967 | 0.922 |
+
+These results provide a baseline comparison on the project's sample dataset. They are not a claim of performance on external or production private-markets data.
 
 ## Project Structure
 
 ```text
-private_markets_agentic_llmops/
+private-markets-agentic-llmops/
 │
 ├── app/
 │   ├── agents/
+│   │   ├── state.py
 │   │   ├── planner.py
 │   │   ├── researcher.py
 │   │   ├── analyst.py
-│   │   ├── state.py
 │   │   └── workflow.py
 │   │
 │   ├── api/
@@ -167,28 +131,30 @@ private_markets_agentic_llmops/
 │   │
 │   └── services/
 │       ├── document_loader.py
-│       ├── chunker.py
 │       ├── retriever.py
 │       ├── semantic_retriever.py
 │       ├── chunk_semantic_retriever.py
-│       ├── llm_client.py
+│       ├── chunker.py
+│       ├── query_decomposer.py
 │       ├── rag_service.py
-│       └── evidence_verifier.py
+│       ├── evidence_verifier.py
+│       └── llm_client.py
 │
 ├── data/
 │   ├── sample_docs/
 │   └── evaluation/
+│       └── retrieval_queries.json
 │
 ├── docs/
 │   ├── architecture.md
 │   └── skills_evidence_matrix.md
 │
 ├── tests/
-│
 ├── Dockerfile
 ├── docker-compose.yml
+├── .env.example
 ├── requirements.txt
-└── pyproject.toml
+└── README.md
 ```
 
 ## Getting Started
@@ -204,71 +170,115 @@ private_markets_agentic_llmops/
 
 ```bash
 git clone https://github.com/vishuuu09/private-markets-agentic-llmops.git
-
 cd private-markets-agentic-llmops
 ```
 
 ### 2. Create a Virtual Environment
 
-Windows PowerShell:
+**Windows:**
 
 ```powershell
 python -m venv .venv
-
 .venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS:**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
 ```
 
 ### 3. Install Dependencies
 
-```powershell
+```bash
 pip install -r requirements.txt
 ```
 
-### 4. Set Up Ollama
+### 4. Configure the LLM
 
-Install Ollama and download the local model:
+Install and start Ollama, then pull the configured model:
 
-```powershell
-ollama pull llama3.2:3b
+```bash
+ollama pull llama3.2
 ```
 
-Ensure the Ollama service is running before making LLM requests.
+Ensure the Ollama service is running and configure the application using the provided `.env.example` file.
 
-### 5. Start the FastAPI Server
+### 5. Run the Application
 
-```powershell
-python -m uvicorn app.main:app --reload --port 8001
+```bash
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
 ```
 
-### 6. Access API Documentation
+Open the API documentation:
 
-Open:
+```text
+http://127.0.0.1:8001/docs
+```
 
-http://localhost:8001/docs
+### 6. Run Tests
 
-## Running Tests
-
-Execute the test suite using:
-
-```powershell
+```bash
 python -m pytest -v
 ```
 
-## Future Improvements
+### 7. Run with Docker
 
-- Improve semantic relevance validation between claims and supporting evidence.
-- Expand the retrieval evaluation dataset.
-- Introduce a more complete human-review and approval workflow.
-- Improve evidence-gap detection and research synthesis.
-- Integrate LLM evaluation and observability.
-- Explore scalable model serving and cloud deployment.
+```bash
+docker compose up --build
+```
 
+## API Capabilities
 
----
+The FastAPI application provides endpoints for:
+
+- Application health checks.
+- Document ingestion and processing.
+- Document search using supported retrieval strategies.
+- Retrieval-augmented question answering.
+- Agentic research workflows.
+
+Interactive endpoint documentation is available through Swagger UI at `/docs`.
+
+## Responsible AI and Reliability
+
+The platform is designed around evidence traceability and uncertainty awareness.
+
+Key considerations include:
+
+- Source references for retrieved evidence.
+- Claim-level answer verification.
+- Explicit handling of unsupported or uncertain claims.
+- Separation of retrieval, reasoning, and verification stages.
+- Evaluation of retrieval quality using labelled queries.
+
+An LLM-based verifier is not a guarantee of factual correctness. Its outputs should be reviewed against the underlying source documents, particularly for high-impact financial decisions.
+
+## Current Scope and Limitations
+
+This project is a research and engineering prototype built around fictional private-markets sample documents.
+
+It demonstrates document retrieval, agent orchestration, RAG, evidence verification, API development, and retrieval evaluation. It should not be treated as a production investment decision system or as a substitute for professional financial due diligence.
+
+## Future Enhancements
+
+- Model registry and version-controlled model releases.
+- LLM evaluation and regression-testing pipelines.
+- Retrieval and generation observability.
+- Agent execution tracing and replay.
+- Human-in-the-loop approval for high-impact outputs.
+- Access control and document-level permissions.
+- Production deployment and monitoring.
+- Expanded evaluation datasets using domain-specific financial documents.
 
 ## Author
 
 **Sai Vishal Mittapalli**
 
-- GitHub: [@vishuuu09](https://github.com/vishuuu09)
-- LinkedIn: [Sai Vishal](https://www.linkedin.com/in/sai-vishal-mittapalli-206676357/)
+- LinkedIn: https://www.linkedin.com/in/sai-vishal-mittapalli-206676357/
+- GitHub: https://github.com/vishuuu09
+
+---
+
+*Built to explore the engineering of grounded, traceable, and evaluation-driven agentic AI systems for private-markets research.*
