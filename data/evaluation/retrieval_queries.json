@@ -1,0 +1,84 @@
+
+[
+  {
+    "query_id": "Q001",
+    "query": "What should investors examine during investment due diligence?",
+    "relevant_doc_ids": ["diligence_checklist"]
+  },
+  {
+    "query_id": "Q002",
+    "query": "What are the main risks in renewable energy infrastructure projects?",
+    "relevant_doc_ids": ["renewable_infrastructure"]
+  },
+  {
+    "query_id": "Q003",
+    "query": "Which factors matter for a growth-stage technology fund?",
+    "relevant_doc_ids": ["northstar_fund"]
+  },
+  {
+    "query_id": "Q004",
+    "query": "How can investors validate reported company revenue?",
+    "relevant_doc_ids": ["northstar_fund"]
+  },
+  {
+    "query_id": "Q005",
+    "query": "What financial and legal risks should be checked before investing?",
+    "relevant_doc_ids": [
+      "diligence_checklist",
+      "investment_risk_assessment"
+    ]
+  },
+  {
+    "query_id": "Q006",
+    "query": "How do investors calculate enterprise value using discounted cash flow?",
+    "relevant_doc_ids": ["portfolio_valuation"]
+  },
+  {
+    "query_id": "Q007",
+    "query": "Which operating metrics help monitor portfolio company performance?",
+    "relevant_doc_ids": ["portfolio_financial_performance"]
+  },
+  {
+    "query_id": "Q008",
+    "query": "What is the difference between IRR, MOIC, DPI, RVPI and TVPI?",
+    "relevant_doc_ids": ["fund_performance_returns"]
+  },
+  {
+    "query_id": "Q009",
+    "query": "How should investors assess operational and cybersecurity risks?",
+    "relevant_doc_ids": ["investment_risk_assessment"]
+  },
+  {
+    "query_id": "Q010",
+    "query": "What factors are used to estimate total addressable market?",
+    "relevant_doc_ids": ["market_sector_analysis"]
+  },
+  {
+    "query_id": "Q011",
+    "query": "How are capital calls and investor distributions recorded?",
+    "relevant_doc_ids": ["capital_calls_distributions"]
+  },
+  {
+    "query_id": "Q012",
+    "query": "What environmental and governance indicators are reviewed in ESG assessment?",
+    "relevant_doc_ids": ["esg_sustainability_assessment"]
+  },
+  {
+    "query_id": "Q013",
+    "query": "How do investors evaluate valuation multiples and comparable companies?",
+    "relevant_doc_ids": ["portfolio_valuation"]
+  },
+  {
+    "query_id": "Q014",
+    "query": "How should actual revenue and EBITDA be compared against forecasts?",
+    "relevant_doc_ids": ["portfolio_financial_performance"]
+  },
+  {
+    "query_id": "Q015",
+    "query": "How do fund cash flows affect investment return calculations?",
+    "relevant_doc_ids": [
+      "fund_performance_returns",
+      "capital_calls_distributions"
+    ]
+  }
+]
